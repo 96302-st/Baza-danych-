@@ -203,9 +203,7 @@ import pandas as pd
 import random
 from datetime import datetime
 
-# ==========================================
-# 1. LOGIKA BIZNESOWA WBUDOWANA W APLIKACJĘ
-# ==========================================
+
 
 IKONY_TOWAROW = {
     "chleb": "🍞",
@@ -271,9 +269,7 @@ def wydanie(df, nazwa, n):
     nowy_df.loc[indeks, "liczba"] -= n
     return nowy_df
 
-# ==========================================
-# 2. INTERFEJS UŻYTKOWNIKA (STREAMLIT)
-# ==========================================
+
 
 # Ustawienia strony Streamlit
 st.set_page_config(page_title="Świąteczny Magazyn Spożywczy", layout="centered", page_icon="🎄")
@@ -497,7 +493,6 @@ if st.session_state["paragony"]:
     st.markdown(paragon_szablon, unsafe_allow_html=True)
 
 st.markdown('</div>', unsafe_allow_html=True)
-%%writefile app.py
 import streamlit as st
 import pandas as pd
 import random
