@@ -55,3 +55,28 @@ def wydanie(df, nazwa, n):
     # Zmniejszamy stan towaru (przy stanie 0 towar zostaje w tabeli)
     nowy_df.loc[indeks, "liczba"] -= n
     return nowy_df
+    import pandas as pd
+import random
+
+# Słownik przypisujący świąteczne ikony emoji do towarów spożywczych
+IKONY_TOWAROW = {
+    "chleb": "🍞",
+    "mleko": "🥛",
+    "masło": "🧈",
+    "jaja (10szt)": "🥚",
+    "ser gouda": "🧀",
+    "mąka pszenna": "🌾",
+    "cukier": "🍬",
+    "default": "📦"
+}
+
+def pobierz_ikone(nazwa):
+    """Zwraca odpowiednią ikonę emoji dla danej nazwy towaru."""
+    return IKONY_TOWAROW.get(nazwa.lower().strip(), IKONY_TOWAROW["default"])
+
+def generuj_towary(seed=42):
+    """Generuje początkową listę 7 przykładowych towarów spożywczych z losowymi ilościami."""
+    rng = random.Random(seed)
+    artykuly = [
+
+    
