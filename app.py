@@ -197,3 +197,163 @@ if st.session_state["paragony"]:
     st.markdown(paragon_szablon, unsafe_allow_html=True)
 
 st.markdown('</div>', unsafe_allow_html=True)
+%%writefile app.py
+import streamlit as st
+import pandas as pd
+import random
+from datetime import datetime
+
+# ==========================================
+# 1. LOGIKA BIZNESOWA WBUDOWANA W APLIKACJĘ
+# ==========================================
+
+IKONY_TOWAROW = {
+    "chleb": "🍞",
+    "mleko": "🥛",
+    "masło": "🧈",
+    "jaja (10szt)": "🥚",
+    "ser gouda": "🧀",
+    "mąka pszenna": "🌾",
+    "cukier": "🍬",
+    "default": "📦"
+}
+
+def pobierz_ikone(nazwa):
+    """Zwraca odpowiednią ikonę emoji dla danej nazwy towaru."""
+    return IKONY_TOWAROW.get(nazwa.lower().strip(), IKONY_TOWAROW["default"])
+
+def generuj_towary(seed=42):
+    """Generuje początkową listę 7 przykładowych towarów spożywczych z losowymi ilościami."""
+    rng = random.Random(seed)
+    artykuly = ["Chleb", "Mleko", "Masło", "Jaja (10szt)", "Ser gouda", "Mąka pszenna", "Cukier"]
+    
+    dane = []
+    for towar in artykuly:
+        ilosc = rng.randint(10, 50)
+        dane.append({"nazwa": towar, "liczba": ilosc})
+        
+    return pd.DataFrame(dane, columns=["nazwa", "liczba"])
+
+def przyjecie(df, nazwa, n):
+    """Przyjmuje towar do magazynu. Zwraca nowy DataFrame."""
+    nowy_df = df.copy()
+    n = int(n)
+    nazwa_szukana = nazwa.strip()
+    
+    maska = nowy_df["nazwa"].str.lower() == nazwa_szukana.lower()
+    
+    if maska.any():
+        indeks = nowy_df[maska].index[0]
+        nowy_df.loc[indeks, "liczba"] += n
+    else:
+        nowy_wiersz = pd.DataFrame([{"nazwa": nazwa_szukana, "liczba": n}])
+        nowy_df = pd.concat([nowy_df, nowy_wiersz], ignore_index=True)
+        
+    return nowy_df
+
+def wydanie(df, nazwa, n):
+    """Wydaje towar z magazynu. Zgłasza ValueError przy braku lub niedoborze."""
+    nowy_df = df.copy()
+    n = int(n)
+    nazwa_szukana = nazwa.strip()
+    
+    maska = nowy_df["nazwa"].str.lower() == nazwa_szukana.lower()
+    
+    if not maska.any():
+        raise ValueError(f"Towar '{nazwa_szukana}' nie istnieje w magazynie!")
+        
+    indeks = nowy_df[maska].index[0]
+    aktualny_stan = nowy_df.loc[indeks, "liczba"]
+    
+    if aktualny_stan < n:
+        raise ValueError(f"Brak wystarczającej ilości towaru '{nazwa_szukana}'! Dostępne: {aktualny_stan}, żądane: {n}")
+        
+    nowy_df.loc[indeks, "liczba"] -= n
+    return nowy_df
+
+# ==========================================
+# 2. INTERFEJS UŻYTKOWNIKA (STREAMLIT)
+# ==========================================
+
+# Ustawienia strony Streamlit
+st.set_page_config(page_title="Świąteczny Magazyn Spożywczy", layout="centered", page_icon="🎄")
+
+# Efekt padającego śniegu
+st.snow()
+
+# Świąteczna stylizacja CSS
+st.markdown("""
+    <style>
+    .stApp {
+        background-image: url('https://images.unsplash.com/photo-1544816155-12df9643f363?q=80&w=1920&auto=format&fit=crop');
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+    }
+    .main-container {
+        background-color: rgba(255, 255, 255, 0.93);
+        padding: 30px;
+        border-radius: 15px;
+        border: 3px solid #b3000c;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        margin-bottom: 25px;
+    }
+    h1, h2, h3 {
+        color: #1e4620 !important;
+        font-family: 'Georgia', serif;
+    }
+    .stButton>button {
+        background-color: #b3000c !important;
+        color: white !important;
+        font-weight: bold;
+        border-radius: 8px;
+    }
+    .receipt-box {
+        background-color: #fcfbf7;
+        border: 2px dashed #333;
+        font-family: 'Courier New', Courier, monospace;
+        padding: 15px;
+        border-radius: 6px;
+        color: #111;
+        margin-top: 15px;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+st.markdown('<div class="main-container">', unsafe_allow_html=True)
+
+st.title("🎄 Świąteczny Magazyn Spożywczy ❄️")
+st.write("Etap 1: Praca w pamięci aplikacji (wersja jedno-plikowa w celu uniknięcia błędów importu).")
+
+# Inicjalizacja danych w st.session_state
+if "towary" not in st.session_state:
+    st.session_state["towary"] = generuj_towary(seed=42)
+if "paragony" not in st.session_state:
+    st.session_state["paragony"] = []
+
+# Formularz operacji
+st.subheader("📥/📤 Panel Operacji")
+with st.form("formularz_operacji"):
+    typ_operacji = st.selectbox(
+        "Wybierz rodzaj operacji:",
+        options=["Przyjęcie zewnętrzne (PZ)", "Wydanie zewnętrzne / Sprzedaż (WZ)"]
+    )
+    
+    nazwa_towaru = st.text_input("Nazwa towaru:", placeholder="np. Chleb, Mleko, Ser żółty").strip()
+    ilosc_towaru = st.number_input("Ilość (sztuki):", min_value=1, value=1, step=1)
+    
+    zatwierdz = st.form_submit_button("Zatwierdź i wykonaj")
+
+# Obsługa formularza
+if zatwierdz:
+    if not nazwa_towaru:
+        st.error("Proszę podać nazwę towaru!")
+    else:
+        try:
+            if typ_operacji == "Przyjęcie zewnętrzne (PZ)":
+                st.session_state["towary"] = przyjecie(
+                    st.session_state["towary"],
+                    nazwa_towaru,
+                    ilosc_towaru
+                )
+                st.success(f
