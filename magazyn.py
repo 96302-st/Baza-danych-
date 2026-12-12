@@ -222,7 +222,6 @@ if st.session_state["paragony"]:
     st.markdown(paragon_szablon, unsafe_allow_html=True)
 
 st.markdown('</div>', unsafe_allow_html=True)
-%%writefile magazyn.py
 import pandas as pd
 import random
 
